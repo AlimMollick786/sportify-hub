@@ -15,7 +15,7 @@ const AuthPage = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("Form submitted with:", formData); // Log form submission
+    console.log("Form submitted with:", formData); 
     if (isLogin) {
       console.log("Logging in with:", formData);
     } else {
@@ -65,7 +65,7 @@ const AuthPage = () => {
         <span
           onClick={() => {
             setIsLogin(!isLogin);
-            console.log(isLogin); // Log state after toggle
+            console.log(isLogin); 
           }}
           style={styles.toggleText}
         >
