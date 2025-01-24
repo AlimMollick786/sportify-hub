@@ -1,22 +1,21 @@
 import React, { useState } from "react";
 
 const AuthPage = () => {
-  const [isLogin, setIsLogin] = useState(true); // Toggle between Login and Signup
+  const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     confirmPassword: "",
   });
 
-  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
+    console.log("Form submitted with:", formData); // Log form submission
     if (isLogin) {
       console.log("Logging in with:", formData);
     } else {
@@ -64,7 +63,10 @@ const AuthPage = () => {
       <p>
         {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
         <span
-          onClick={() => setIsLogin(!isLogin)}
+          onClick={() => {
+            setIsLogin(!isLogin);
+            console.log(isLogin); // Log state after toggle
+          }}
           style={styles.toggleText}
         >
           {isLogin ? "Sign Up" : "Login"}
