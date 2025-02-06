@@ -1,10 +1,13 @@
 import React from "react";
-import AuthPage from "D:\\Study\\sem 8\\sportify-hub\\sportify-frontend\\src\\components\\Authpage.js";
+import RegisterPage from "./pages/RegisterPage";
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min';
+
 
 function App() {
   return (
     <div>
-      <AuthPage />
+      <RegisterPage/>
     </div>
   );
 }
