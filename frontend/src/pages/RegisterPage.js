@@ -31,15 +31,34 @@ const RegisterPage = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+  
     if (validateForm()) {
-      console.log("Form submitted", formData);
-      // Display success toast
-      toast.success("Registration successful!");
-      // Add your API call here
+      try {
+        const response = await fetch("http://localhost:5000/api/auth/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formData),
+        });
+  
+        const data = await response.json();
+  
+        if (response.ok) {
+          toast.success("Registration successful!");
+          console.log("User registered:", data);
+        } else {
+          toast.error(data.message || "Registration failed!");
+        }
+      } catch (error) {
+        toast.error("Error connecting to server");
+        console.error("Registration Error:", error);
+      }
     }
   };
+  
 
   return (
     <div className="container mt-5">
