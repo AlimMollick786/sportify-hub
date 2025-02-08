@@ -1,20 +1,39 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css"; // Import toast styles
+import "react-toastify/dist/ReactToastify.css";
+import "bootstrap/dist/css/bootstrap.min.css";
+import defaultProfilePic from "../assets/download.png"; // Replace with your default image path
 
-const RegisterPage = () => {
+const RegisterPage = ({ setIsRegistered }) => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
     role: "",
+    profilePic: "", // Stores uploaded image
   });
 
   const [errors, setErrors] = useState({});
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleUploadPic = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData((prev) => ({
+          ...prev,
+          profilePic: reader.result, // Convert image to Base64 URL for preview
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const validateForm = () => {
@@ -33,7 +52,7 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
+
     if (validateForm()) {
       try {
         const response = await fetch("http://localhost:5000/api/auth/register", {
@@ -43,12 +62,19 @@ const RegisterPage = () => {
           },
           body: JSON.stringify(formData),
         });
-  
+
         const data = await response.json();
-  
+
         if (response.ok) {
           toast.success("Registration successful!");
           console.log("User registered:", data);
+
+          setIsRegistered(true);
+          localStorage.setItem("isRegistered", "true");
+
+          setTimeout(() => {
+            navigate("/home");
+          }, 2000);
         } else {
           toast.error(data.message || "Registration failed!");
         }
@@ -58,12 +84,27 @@ const RegisterPage = () => {
       }
     }
   };
-  
 
   return (
     <div className="container mt-5">
       <div className="bg-white p-5 rounded-lg shadow-lg w-50 mx-auto">
-        <h2 className="text-2xl font-bold mb-4 text-center">Register</h2>
+        <h2 className="text-center fw-bold mb-4">Register</h2>
+
+        {/* Profile Picture Upload Section */}
+        <div className="text-center position-relative mb-3">
+          <div className="mx-auto rounded-circle overflow-hidden border border-secondary" style={{ width: "100px", height: "100px" }}>
+            <img src={formData.profilePic || defaultProfilePic} alt="Profile" className="img-fluid" />
+          </div>
+          <form>
+            <label>
+              <div className="small bg-secondary text-white py-1 px-2 rounded cursor-pointer d-inline-block mt-2">
+                Upload Photo
+              </div>
+              <input type="file" className="d-none" onChange={handleUploadPic} />
+            </label>
+          </form>
+        </div>
+
         <form onSubmit={handleSubmit} className="w-100">
           <div className="mb-3">
             <input
@@ -98,9 +139,7 @@ const RegisterPage = () => {
               value={formData.password}
               onChange={handleChange}
             />
-            {errors.password && (
-              <p className="text-danger small">{errors.password}</p>
-            )}
+            {errors.password && <p className="text-danger small">{errors.password}</p>}
           </div>
 
           <div className="mb-3">
@@ -112,9 +151,7 @@ const RegisterPage = () => {
               value={formData.confirmPassword}
               onChange={handleChange}
             />
-            {errors.confirmPassword && (
-              <p className="text-danger small">{errors.confirmPassword}</p>
-            )}
+            {errors.confirmPassword && <p className="text-danger small">{errors.confirmPassword}</p>}
           </div>
 
           <div className="mb-3">
@@ -140,9 +177,7 @@ const RegisterPage = () => {
         <div className="text-center">
           <p>
             Already have an account?{" "}
-            <a href="/login" className="btn btn-link text-primary">
-              Sign In
-            </a>
+            <Link to="/login" className="text-primary fw-bold">Login</Link>
           </p>
         </div>
       </div>
