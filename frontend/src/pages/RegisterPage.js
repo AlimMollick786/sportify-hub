@@ -12,7 +12,7 @@ const RegisterPage = ({ setIsRegistered }) => {
     password: "",
     confirmPassword: "",
     role: "",
-    profilePic: "", // Stores uploaded image
+    profilePic: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -29,7 +29,7 @@ const RegisterPage = ({ setIsRegistered }) => {
       reader.onloadend = () => {
         setFormData((prev) => ({
           ...prev,
-          profilePic: reader.result, // Convert image to Base64 URL for preview
+          profilePic: reader.result, // Convert image to Base64
         }));
       };
       reader.readAsDataURL(file);
@@ -83,7 +83,7 @@ const RegisterPage = ({ setIsRegistered }) => {
         console.error("Registration Error:", error);
       }
     }
-  };
+  }; // 🛠️ This bracket was missing in your code
 
   return (
     <div className="container mt-5">
@@ -92,7 +92,10 @@ const RegisterPage = ({ setIsRegistered }) => {
 
         {/* Profile Picture Upload Section */}
         <div className="text-center position-relative mb-3">
-          <div className="mx-auto rounded-circle overflow-hidden border border-secondary" style={{ width: "100px", height: "100px" }}>
+          <div
+            className="mx-auto rounded-circle overflow-hidden border border-secondary"
+            style={{ width: "100px", height: "100px" }}
+          >
             <img src={formData.profilePic || defaultProfilePic} alt="Profile" className="img-fluid" />
           </div>
           <form>
@@ -155,12 +158,7 @@ const RegisterPage = ({ setIsRegistered }) => {
           </div>
 
           <div className="mb-3">
-            <select
-              name="role"
-              className="form-select"
-              value={formData.role}
-              onChange={handleChange}
-            >
+            <select name="role" className="form-select" value={formData.role} onChange={handleChange}>
               <option value="">Select Role</option>
               <option value="Player">Player</option>
               <option value="Organizer">Organizer</option>
@@ -177,7 +175,9 @@ const RegisterPage = ({ setIsRegistered }) => {
         <div className="text-center">
           <p>
             Already have an account?{" "}
-            <Link to="/login" className="text-primary fw-bold">Login</Link>
+            <Link to="/login" className="text-primary fw-bold">
+              Login
+            </Link>
           </p>
         </div>
       </div>
