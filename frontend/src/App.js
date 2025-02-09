@@ -1,11 +1,40 @@
 import React from "react";
-import AuthPage from "D:\\Study\\sem 8\\sportify-hub\\sportify-frontend\\src\\components\\Authpage.js";
+import { Routes, Route, Navigate } from "react-router-dom";
+import DashboardLayout from "./layouts/DashboardLayout";
+import DashboardPage from "./pages/DashboardPage";
+import MatchListPage from "./pages/Matches/MatchListPage";
+import EventPage from "./pages/Events/EventDetailPage"; // Import EventPage
 
 function App() {
   return (
-    <div>
-      <AuthPage />
-    </div>
+    <Routes>
+      <Route path="/" element={<Navigate to="/dashboard" />} />
+
+      <Route
+        path="/dashboard"
+        element={
+          <DashboardLayout>
+            <DashboardPage />
+          </DashboardLayout>
+        }
+      />
+      <Route
+        path="/matches"
+        element={
+          <DashboardLayout>
+            <MatchListPage />
+          </DashboardLayout>
+        }
+      />
+      <Route
+        path="/events"
+        element={
+          <DashboardLayout>
+            <EventPage />
+          </DashboardLayout>
+        }
+      />
+    </Routes>
   );
 }
 
