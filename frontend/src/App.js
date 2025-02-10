@@ -3,6 +3,9 @@ import { useState, useEffect } from "react";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import AboutPage from "./pages/AboutPage";
+import ContactPage from "./pages/ContactPage";
+import ProfilePage from "./pages/ProfilePage";
 
 function App() {
   const [isRegistered, setIsRegistered] = useState(() => {
@@ -15,14 +18,20 @@ function App() {
 
   return (
     <Routes>
-      {/* Redirect to Register/Login as default */}
+      {/* Default route redirects to Register/Login */}
       <Route path="/" element={<Navigate to="/register" />} />
       
+      {/* Authentication Routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage setIsRegistered={setIsRegistered} />} />
 
-      {/* Protect the Home route - redirect if not registered */}
+      {/* Protected Home Route - User must be registered */}
       <Route path="/home" element={isRegistered ? <HomePage /> : <Navigate to="/register" />} />
+
+      {/* Public Routes for About, Contact, and Profile */}
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/profile" element={<ProfilePage />} />
     </Routes>
   );
 }

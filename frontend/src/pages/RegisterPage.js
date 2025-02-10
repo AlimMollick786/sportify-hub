@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "bootstrap/dist/css/bootstrap.min.css";
-import defaultProfilePic from "../assets/download.png"; // Replace with your default image path
+import defaultProfilePic from "../assets/download.png"; // Default profile picture
 
 const RegisterPage = ({ setIsRegistered }) => {
   const [formData, setFormData] = useState({
@@ -12,6 +12,7 @@ const RegisterPage = ({ setIsRegistered }) => {
     password: "",
     confirmPassword: "",
     role: "",
+    sport: "", // New field for sport selection
     profilePic: "",
   });
 
@@ -19,7 +20,12 @@ const RegisterPage = ({ setIsRegistered }) => {
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      ...(name === "role" ? { sport: "" } : {}), // Reset sport if role changes
+    }));
   };
 
   const handleUploadPic = (e) => {
@@ -45,6 +51,8 @@ const RegisterPage = ({ setIsRegistered }) => {
     if (formData.password !== formData.confirmPassword)
       newErrors.confirmPassword = "Passwords do not match";
     if (!formData.role) newErrors.role = "Role selection is required";
+    if ((formData.role === "Player" || formData.role === "Organizer") && !formData.sport)
+      newErrors.sport = "Sport selection is required";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -83,7 +91,7 @@ const RegisterPage = ({ setIsRegistered }) => {
         console.error("Registration Error:", error);
       }
     }
-  }; // 🛠️ This bracket was missing in your code
+  };
 
   return (
     <div className="container mt-5">
@@ -157,6 +165,7 @@ const RegisterPage = ({ setIsRegistered }) => {
             {errors.confirmPassword && <p className="text-danger small">{errors.confirmPassword}</p>}
           </div>
 
+          {/* Role Dropdown */}
           <div className="mb-3">
             <select name="role" className="form-select" value={formData.role} onChange={handleChange}>
               <option value="">Select Role</option>
@@ -166,6 +175,19 @@ const RegisterPage = ({ setIsRegistered }) => {
             </select>
             {errors.role && <p className="text-danger small">{errors.role}</p>}
           </div>
+
+          {/* Sport Dropdown (Visible only if role is Player or Organizer) */}
+          {(formData.role === "Player" || formData.role === "Organizer") && (
+            <div className="mb-3">
+              <select name="sport" className="form-select" value={formData.sport} onChange={handleChange}>
+                <option value="">Select Sport</option>
+                <option value="Cricket">Cricket</option>
+                <option value="Football">Football</option>
+                <option value="Badminton">Badminton</option>
+              </select>
+              {errors.sport && <p className="text-danger small">{errors.sport}</p>}
+            </div>
+          )}
 
           <button type="submit" className="btn btn-primary w-100 mb-3">
             Register

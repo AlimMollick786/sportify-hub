@@ -1,47 +1,21 @@
-const User = require("../models/User");
-const bcrypt = require("bcryptjs");
-const generateToken = require("../utils/generateToken");
-const cloudinary = require("../config/cloudinary");
-
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role, profilePic } = req.body;
+    console.log("Received Data:", req.body);
 
-    // Check if the user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "Email already in use" });
+    const { name, email, password, role, sport, profilePic } = req.body;
+    if (!name || !email || !password || !role) {
+      return res.status(400).json({ message: "All required fields must be filled" });
+    }
+    if ((role === "Player" || role === "Organizer") && !sport) {
+      return res.status(400).json({ message: "Sport selection is required for Players and Organizers" });
     }
 
-    let uploadedImageUrl = "";
-    if (profilePic) {
-      const uploadedResponse = await cloudinary.uploader.upload(profilePic, {
-        folder: "sportifyhub/profile_pics",
-      });
-      uploadedImageUrl = uploadedResponse.secure_url;
-    }
-
-    // Create a new user
-    const user = await User.create({
-      name,
-      email,
-      password,
-      role,
-      profilePic: uploadedImageUrl,
-    });
-
-    res.status(201).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      profilePic: user.profilePic,
-      token: generateToken(user._id),
-    });
+    res.status(201).json({ message: "User registered successfully" });
   } catch (error) {
-    console.error(error);
+    console.error("Server Error:", error);
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
+// Ensure `registerUser` is exported properly
 module.exports = { registerUser };
