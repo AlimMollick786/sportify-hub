@@ -1,9 +1,40 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import "bootstrap/dist/css/bootstrap.min.css";
+import defaultAvatar from "../assets/default-avatar.png"; // Default image
 
 const HomePage = () => {
+  const [profilePic, setProfilePic] = useState(localStorage.getItem("profilePic") || defaultAvatar);
+
+  useEffect(() => {
+    const fetchProfilePic = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const response = await fetch("http://localhost:5000/api/auth/profile", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+        if (response.ok && data.profilePic) {
+          setProfilePic(data.profilePic);
+          localStorage.setItem("profilePic", data.profilePic);
+        }
+      } catch (error) {
+        console.error("Error fetching profile picture:", error);
+      }
+    };
+
+    if (!localStorage.getItem("profilePic")) {
+      fetchProfilePic();
+    }
+  }, []);
+
   return (
     <>
       <motion.nav
@@ -13,9 +44,9 @@ const HomePage = () => {
         transition={{ type: "spring", stiffness: 100 }}
       >
         <div className="container">
-          <a className="navbar-brand fw-bold text-primary" href="/">
+          <Link className="navbar-brand fw-bold text-primary" to="/">
             SportifyHub
-          </a>
+          </Link>
           <button
             className="navbar-toggler"
             type="button"
@@ -32,7 +63,18 @@ const HomePage = () => {
               <li className="nav-item"><Link className="nav-link text-dark" to="/">Home</Link></li>
               <li className="nav-item"><Link className="nav-link text-dark" to="/about">About Us</Link></li>
               <li className="nav-item"><Link className="nav-link text-dark" to="/contact">Contact</Link></li>
-              <li className="nav-item"><Link className="nav-link text-dark" to="/profile">Profile</Link></li>
+              <li className="nav-item">
+                <Link to="/profile" className="nav-link">
+                  <div style={{ width: "45px", height: "45px", borderRadius: "50%", overflow: "hidden", border: "2px solid #ccc" }}>
+                    <img
+                      src={profilePic}
+                      alt="Profile"
+                      className="img-fluid"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  </div>
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

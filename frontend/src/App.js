@@ -3,35 +3,26 @@ import { useState, useEffect } from "react";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import ProfilePage from "./pages/ProfilePage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
-import ProfilePage from "./pages/ProfilePage";
+import Cookies from "js-cookie"; // ✅ Import js-cookie to check auth state
 
 function App() {
-  const [isRegistered, setIsRegistered] = useState(() => {
-    return localStorage.getItem("isRegistered") === "true";
-  });
+  const [isRegistered, setIsRegistered] = useState(() => !!Cookies.get("token")); // ✅ Check token from cookies
 
   useEffect(() => {
-    localStorage.setItem("isRegistered", isRegistered);
-  }, [isRegistered]);
+    setIsRegistered(!!Cookies.get("token"));
+  }, []);
 
   return (
     <Routes>
-      {/* Default route redirects to Register/Login */}
-      <Route path="/" element={<Navigate to="/register" />} />
-      
-      {/* Authentication Routes */}
-      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={isRegistered ? <HomePage /> : <Navigate to="/login" />} />
+      <Route path="/login" element={<LoginPage setIsRegistered={setIsRegistered} />} />
       <Route path="/register" element={<RegisterPage setIsRegistered={setIsRegistered} />} />
-
-      {/* Protected Home Route - User must be registered */}
-      <Route path="/home" element={isRegistered ? <HomePage /> : <Navigate to="/register" />} />
-
-      {/* Public Routes for About, Contact, and Profile */}
+      <Route path="/profile" element={isRegistered ? <ProfilePage /> : <Navigate to="/login" />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
-      <Route path="/profile" element={<ProfilePage />} />
     </Routes>
   );
 }

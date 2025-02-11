@@ -1,25 +1,80 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
+import defaultAvatar from "../assets/default-avatar.png"; // Default image
 
 const ContactPage = () => {
+  const [profilePic, setProfilePic] = useState(localStorage.getItem("profilePic") || defaultAvatar);
+
+  useEffect(() => {
+    const fetchProfilePic = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const response = await fetch("http://localhost:5000/api/auth/profile", {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+        if (response.ok && data.profilePic) {
+          setProfilePic(data.profilePic);
+          localStorage.setItem("profilePic", data.profilePic);
+        }
+      } catch (error) {
+        console.error("Error fetching profile picture:", error);
+      }
+    };
+
+    if (!localStorage.getItem("profilePic")) {
+      fetchProfilePic();
+    }
+  }, []);
+
   return (
     <>
-      {/* Navbar */}
+      {/* ✅ Navbar with Profile Picture */}
       <nav className="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
         <div className="container">
-          <a className="navbar-brand fw-bold text-primary" href="/">SportifyHub</a>
-          <div className="collapse navbar-collapse">
+          <Link className="navbar-brand fw-bold text-primary" to="/">SportifyHub</Link>
+          <button
+            className="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+            aria-controls="navbarNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span className="navbar-toggler-icon"></span>
+          </button>
+          <div className="collapse navbar-collapse" id="navbarNav">
             <ul className="navbar-nav ms-auto">
               <li className="nav-item"><Link className="nav-link text-dark" to="/">Home</Link></li>
               <li className="nav-item"><Link className="nav-link text-dark" to="/about">About Us</Link></li>
               <li className="nav-item"><Link className="nav-link text-dark" to="/contact">Contact</Link></li>
-              <li className="nav-item"><Link className="nav-link text-dark" to="/profile">Profile</Link></li>
+              <li className="nav-item">
+                {/* ✅ Circular Profile Picture in Navbar */}
+                <Link to="/profile" className="nav-link">
+                  <div style={{ width: "45px", height: "45px", borderRadius: "50%", overflow: "hidden", border: "2px solid #ccc" }}>
+                    <img
+                      src={profilePic}
+                      alt="Profile"
+                      className="img-fluid"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  </div>
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
       </nav>
 
+      {/* ✅ Contact Page Content */}
       <div className="container mt-5">
         <div className="bg-white p-5 rounded-lg shadow-lg text-center">
           <h1 className="fw-bold text-primary">Contact Us</h1>
