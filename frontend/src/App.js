@@ -1,41 +1,50 @@
-import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
-import DashboardLayout from "./layouts/DashboardLayout";
-import DashboardPage from "./pages/DashboardPage";
-import MatchListPage from "./pages/Matches/MatchListPage";
-import EventPage from "./pages/Events/EventDetailPage"; // Import EventPage
+import React, { useEffect, useState } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import RegisterPage from "./pages/RegisterPage.js";
+import LoginPage from "./pages/LoginPage.js";
+import Dashboard from "./pages/DashboardPage.js"; // Import the dynamic dashboard
+import HomePage from "./pages/HomePage.js";
 
-function App() {
+const App = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [userRole, setUserRole] = useState(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
+
+    if (token) {
+      setIsAuthenticated(true);
+      setUserRole(role);
+    }
+  }, []);
+
+  const ProtectedRoute = ({ children }) => {
+    if (!isAuthenticated) {
+      return <Navigate to="/login" />;
+    }
+    return children;
+  };
+
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/dashboard" />} />
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/register" element={<RegisterPage setIsRegistered={setIsAuthenticated} />} />
+        <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />} />
 
-      <Route
-        path="/dashboard"
-        element={
-          <DashboardLayout>
-            <DashboardPage />
-          </DashboardLayout>
-        }
-      />
-      <Route
-        path="/matches"
-        element={
-          <DashboardLayout>
-            <MatchListPage />
-          </DashboardLayout>
-        }
-      />
-      <Route
-        path="/events"
-        element={
-          <DashboardLayout>
-            <EventPage />
-          </DashboardLayout>
-        }
-      />
-    </Routes>
+        {/* Dynamic Dashboard Route */}
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        } />
+
+        {/* Redirect to home if route not found */}
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+  
   );
-}
+};
 
 export default App;

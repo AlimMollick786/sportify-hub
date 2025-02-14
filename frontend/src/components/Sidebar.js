@@ -1,27 +1,51 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import '../App.css';  // Instead of './App.css'
 
-import { FaTachometerAlt, FaCalendarAlt, FaFutbol, FaUser, FaSignOutAlt } from "react-icons/fa";
-
-const Sidebar = () => {
+const Sidebar = ({ role }) => {
   return (
-    <div class="sidebar">
-    <h1>🏆 Sportify Hub</h1>
-    <ul>
-        <li><a href="/dashboard" class="active">🏠 Dashboard</a></li>
-        <li><a href="/matches">⚽ Matches</a></li>
-        <li><a href="/events">📅 Events</a></li>
-    </ul>
-    
-    <div class="section-title">ACCOUNT PAGES</div>
-    <ul>
-        <li><a href="/profile">👤 Profile</a></li>
-        <li><a href="/signin">🔑 Sign In</a></li>
-        <li><a href="/signup">📝 Sign Up</a></li>
-    </ul>
-</div>
+    <div className="d-flex flex-column p-3 bg-light vh-100" style={{ width: "250px" }}>
+      <h4 className="text-center">Sportify Hub</h4>
+      <hr />
 
+      <ul className="nav flex-column">
+        <li className="nav-item">
+          <Link className="nav-link" to="/dashboard">🏠 Dashboard</Link>
+        </li>
+
+        {role === "Admin" && (
+          <>
+            <li className="nav-item">
+              <Link className="nav-link" to="/manage-users">👥 Manage Users</Link>
+            </li>
+            <li className="nav-item">
+              <Link className="nav-link" to="/matches">⚽ Manage Matches</Link>
+            </li>
+          </>
+        )}
+
+        {role === "Team Manager" && (
+          <>
+            <li className="nav-item">
+              <Link className="nav-link" to="/team">🏆 Manage Team</Link>
+            </li>
+            <li className="nav-item">
+              <Link className="nav-link" to="/schedule">📅 Schedule Matches</Link>
+            </li>
+          </>
+        )}
+
+        {role === "Player" && (
+          <>
+            <li className="nav-item">
+              <Link className="nav-link" to="/matches">⚽ View Matches</Link>
+            </li>
+            <li className="nav-item">
+              <Link className="nav-link" to="/leaderboard">📊 Leaderboard</Link>
+            </li>
+          </>
+        )}
+      </ul>
+    </div>
   );
 };
 

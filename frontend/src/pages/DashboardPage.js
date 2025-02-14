@@ -1,95 +1,79 @@
 import React from "react";
-import { Container, Row, Col, Card } from "react-bootstrap";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-
-import { Bar } from "react-chartjs-2";
-
-// ✅ Register the necessary components
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
-
+import { Link, useNavigate } from "react-router-dom";
+import "bootstrap/dist/css/bootstrap.min.css";
+import { FaTachometerAlt, FaUsers, FaFutbol, FaSignOutAlt } from "react-icons/fa";
 
 const Dashboard = () => {
-  const data = {
-    labels: ["Jan", "Feb", "Mar", "Apr", "May"],
-    datasets: [
-      {
-        label: "Users",
-        data: [200, 400, 600, 800, 1000],
-        backgroundColor: "#007bff",
-      },
-    ],
+  const navigate = useNavigate();
+  const role = localStorage.getItem("role") || "Player"; // Default role
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    navigate("/login");
   };
 
   return (
-    <Container fluid>
-      {/* Stats Cards */}
-      <Row className="mt-4">
-        <Col md={3}>
-          <div className="stats-box">
-            <h4>+55%</h4>
-            <p>Growth</p>
-          </div>
-        </Col>
-        <Col md={3}>
-          <div className="stats-box">
-            <h4>+3%</h4>
-            <p>Revenue</p>
-          </div>
-        </Col>
-        <Col md={3}>
-          <div className="stats-box">
-            <h4>-2%</h4>
-            <p>Loss</p>
-          </div>
-        </Col>
-        <Col md={3}>
-          <div className="stats-box">
-            <h4>+5%</h4>
-            <p>Users</p>
-          </div>
-        </Col>
-      </Row>
+    <div className="dashboard-container d-flex">
+      {/* Sidebar */}
+      <div className="sidebar bg-dark text-white p-3">
+        <h3 className="text-center mb-4">SportifyHub</h3>
+        <ul className="list-unstyled">
+          <li className="mb-3">
+            <Link to="/" className="text-white text-decoration-none d-flex align-items-center">
+              <FaTachometerAlt className="me-2" /> Dashboard
+            </Link>
+          </li>
+          {role === "Admin" && (
+            <li className="mb-3">
+              <Link to="/manage-users" className="text-white text-decoration-none d-flex align-items-center">
+                <FaUsers className="me-2" /> Manage Users
+              </Link>
+            </li>
+          )}
+          {role !== "Admin" && (
+            <li className="mb-3">
+              <Link to="/matches" className="text-white text-decoration-none d-flex align-items-center">
+                <FaFutbol className="me-2" /> Matches
+              </Link>
+            </li>
+          )}
+          <li className="mt-4">
+            <button className="btn btn-danger w-100 d-flex align-items-center" onClick={handleLogout}>
+              <FaSignOutAlt className="me-2" /> Logout
+            </button>
+          </li>
+        </ul>
+      </div>
 
-      {/* Information Cards */}
-      <Row className="mt-4">
-        <Col md={6}>
-          <Card>
-            <Card.Body>
-              <h5 className="card-title">Build by developers</h5>
-              <p>From colors, cards, and typography to complex elements.</p>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={6}>
-          <Card>
-            <Card.Body>
-              <h5 className="card-title">Work with the Rockets 🚀</h5>
-              <p>Wealth creation is an evolutionarily recent positive-sum game.</p>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      {/* Main Content */}
+      <div className="content flex-grow-1 p-4">
+        <h2>Welcome to Your Dashboard, {role}!</h2>
+        <p className="text-muted">Manage your activities and stay updated with the latest matches.</p>
 
-      {/* Chart Section */}
-      <Row className="mt-4">
-        <Col md={12}>
-          <Card>
-            <Card.Body>
-              <h5 className="card-title">User Growth</h5>
-              <Bar data={data} />
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+        {/* Example Widgets */}
+        <div className="row mt-4">
+          <div className="col-md-4">
+            <div className="card shadow p-3">
+              <h5>Upcoming Matches</h5>
+              <p className="text-muted">Check and manage your upcoming games.</p>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="card shadow p-3">
+              <h5>Team Performance</h5>
+              <p className="text-muted">Track your team's statistics and progress.</p>
+            </div>
+          </div>
+          <div className="col-md-4">
+            <div className="card shadow p-3">
+              <h5>Recent Activities</h5>
+              <p className="text-muted">View recent updates and announcements.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 };
 

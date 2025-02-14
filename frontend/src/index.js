@@ -1,17 +1,13 @@
 import React from "react";
-import 'bootstrap/dist/css/bootstrap.min.css';
-import ReactDOM from "react-dom/client"; // Import from 'react-dom/client'
+import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { Provider } from "react-redux";
-import store from "./redux/store";
-import App from "./App";
+import App from "./App.js";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
-
 root.render(
-  <Provider store={store}>
+  <React.StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </Provider>
+  </React.StrictMode>
 );

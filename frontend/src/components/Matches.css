@@ -1,0 +1,28 @@
+.match-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  
+  .match-form input {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+  }
+  
+  .match-form button {
+    padding: 8px 15px;
+    background: green;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .delete-btn {
+    background: red;
+    color: white;
+    padding: 5px 10px;
+    cursor: pointer;
+    border: none;
+  }
+  
