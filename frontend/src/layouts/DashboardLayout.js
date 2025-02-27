@@ -1,18 +1,13 @@
 import React from "react";
-import { Box, CssBaseline } from "@mui/material";
-import Sidebar from "../components/Sidebar";
-import Topbar from "../components/Topbar";
+import DashboardNavigation from "../components/DashboardNavigation";
+import { Outlet } from "react-router-dom"; // If using nested routes
 
 const DashboardLayout = ({ children }) => {
   return (
-    <Box sx={{ display: "flex" }}>
-      <CssBaseline />
-      <Sidebar />
-      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
-        <Topbar />
-        {children}
-      </Box>
-    </Box>
+    <div>
+      <DashboardNavigation />
+      <div className="container mt-4">{children || <Outlet />}</div>
+    </div>
   );
 };
 

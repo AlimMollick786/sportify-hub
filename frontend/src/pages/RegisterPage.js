@@ -1,77 +1,63 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "bootstrap/dist/css/bootstrap.min.css";
-import defaultAvatar from "../assets/default-avatar.png"; // Default avatar
 
-const RegisterPage = ({ setIsRegistered }) => {
+const RegisterPage = ({ setIsAuthenticated }) => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
-    confirmPassword: "",
-    role: "",
-    sport: "",
-    profilePic: "",
+    role: "Player",       // default role
+    sport: "",            // Only used if role is Player or Organizer
+    profilePic: "",       // Base64 image data
   });
-
-  const [preview, setPreview] = useState(defaultAvatar);
+  const [preview, setPreview] = useState(null); // for image preview
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Handle form field changes
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Handle file upload for profile picture
   const handleUploadPic = (e) => {
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setPreview(reader.result);
-        setFormData((prev) => ({
-          ...prev,
-          profilePic: reader.result,
-        }));
+        setPreview(reader.result); // show preview
+        setFormData((prev) => ({ ...prev, profilePic: reader.result })); // store base64
       };
       reader.readAsDataURL(file);
     }
   };
 
+  // Conditionally reset or keep the sport field
   const handleRoleChange = (e) => {
     const selectedRole = e.target.value;
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       role: selectedRole,
-      sport: selectedRole === "Admin" ? "" : formData.sport,
-    });
+      // Only keep sport if role is Player or Organizer
+      sport: selectedRole === "Player" || selectedRole === "Organizer" ? prev.sport : "",
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      toast.error("Passwords do not match!");
-      return;
-    }
-
     setLoading(true);
+
+    // For example, if the role is Admin, we clear the sport field
+    // but we've already done that in handleRoleChange.
 
     try {
       const response = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-          role: formData.role,
-          sport: formData.role === "Admin" ? "" : formData.sport,
-          profilePic: formData.profilePic,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData), // includes profilePic as Base64
       });
 
       const data = await response.json();
@@ -79,102 +65,139 @@ const RegisterPage = ({ setIsRegistered }) => {
 
       if (response.ok) {
         toast.success("Registration successful!");
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("profilePic", data.profilePic || defaultAvatar);
-        localStorage.setItem("role", formData.role); // ✅ Store user role
-
-        setTimeout(() => {
-          setIsRegistered(true);
-
-          // ✅ Redirect user based on role
-          if (formData.role === "Admin") {
-            navigate("/admin/dashboard");
-          } else if (formData.role === "Organizer") {
-            navigate("/organizer/dashboard");
-          } else {
-            navigate("/player/dashboard");
-          }
-        }, 2000);
+        // After successful registration, go to login
+        navigate("/login");
       } else {
-        toast.error(data.message || "Registration failed!");
+        toast.error(data.message || "Registration failed");
       }
     } catch (error) {
       setLoading(false);
-      toast.error("Error connecting to server");
+      toast.error("Server error");
       console.error("Registration Error:", error);
     }
   };
 
   return (
-    <div className="container mt-5">
-      <div className="bg-white p-5 rounded-lg shadow-lg w-50 mx-auto">
-        <h2 className="text-center fw-bold mb-4">Register</h2>
+    <div className="container d-flex justify-content-center align-items-center min-vh-100">
+      <div className="bg-white p-5 rounded shadow w-50">
+        <h2 className="text-center mb-4">Register</h2>
 
-        {/* Profile Picture Upload */}
-        <div className="text-center position-relative mb-3">
-          <div className="mx-auto rounded-circle overflow-hidden border border-secondary" style={{ width: "100px", height: "100px" }}>
-            <img src={preview} alt="Profile" className="img-fluid" />
-          </div>
-          <label className="d-block mt-2">
-            <input type="file" className="d-none" accept="image/*" onChange={handleUploadPic} />
-            <div className="small bg-secondary text-white py-1 px-2 rounded cursor-pointer d-inline-block">
-              Upload Photo
-            </div>
-          </label>
+        {/* Profile Picture Preview */}
+        <div className="text-center mb-3">
+          {preview ? (
+            <img
+              src={preview}
+              alt="Profile Preview"
+              style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "50%" }}
+            />
+          ) : (
+            <div
+              style={{
+                width: "100px",
+                height: "100px",
+                borderRadius: "50%",
+                backgroundColor: "#ccc",
+                margin: "0 auto",
+              }}
+            />
+          )}
         </div>
 
-        <form onSubmit={handleSubmit} className="w-100">
+        <form onSubmit={handleSubmit}>
+          {/* Full Name */}
           <div className="mb-3">
-            <input type="text" name="name" placeholder="Full Name" className="form-control" value={formData.name} onChange={handleChange} required />
+            <input
+              type="text"
+              name="name"
+              placeholder="Full Name"
+              className="form-control"
+              value={formData.name}
+              onChange={handleChange}
+              required
+            />
           </div>
 
+          {/* Email */}
           <div className="mb-3">
-            <input type="email" name="email" placeholder="Email Address" className="form-control" value={formData.email} onChange={handleChange} required />
+            <input
+              type="email"
+              name="email"
+              placeholder="Email Address"
+              className="form-control"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
           </div>
 
+          {/* Password */}
           <div className="mb-3">
-            <input type="password" name="password" placeholder="Password" className="form-control" value={formData.password} onChange={handleChange} required />
-          </div>
-
-          <div className="mb-3">
-            <input type="password" name="confirmPassword" placeholder="Confirm Password" className="form-control" value={formData.confirmPassword} onChange={handleChange} required />
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              className="form-control"
+              value={formData.password}
+              onChange={handleChange}
+              required
+            />
           </div>
 
           {/* Role Selection */}
           <div className="mb-3">
-            <select name="role" className="form-select" value={formData.role} onChange={handleRoleChange} required>
-              <option value="">Select Role</option>
+            <select
+              name="role"
+              className="form-select"
+              value={formData.role}
+              onChange={handleRoleChange}
+              required
+            >
               <option value="Player">Player</option>
               <option value="Organizer">Organizer</option>
               <option value="Admin">Admin</option>
             </select>
           </div>
 
-          {/* Sport Selection (Only for Player & Organizer) */}
-          {formData.role === "Player" || formData.role === "Organizer" ? (
+          {/* Sport Selection (only if Player or Organizer) */}
+          {(formData.role === "Player" || formData.role === "Organizer") && (
             <div className="mb-3">
-              <select name="sport" className="form-select" value={formData.sport} onChange={handleChange} required>
+              <select
+                name="sport"
+                className="form-select"
+                value={formData.sport}
+                onChange={handleChange}
+                required
+              >
                 <option value="">Select Sport</option>
                 <option value="Cricket">Cricket</option>
                 <option value="Football">Football</option>
                 <option value="Badminton">Badminton</option>
+                <option value="Tennis">Tennis</option>
               </select>
             </div>
-          ) : null}
+          )}
 
-          <button type="submit" className="btn btn-primary w-100 mb-3" disabled={loading}>
+          {/* Profile Picture Upload */}
+          <div className="mb-3">
+            <label className="form-label">Profile Picture (optional)</label>
+            <input
+              type="file"
+              accept="image/*"
+              className="form-control"
+              onChange={handleUploadPic}
+            />
+          </div>
+
+          <button type="submit" className="btn btn-success w-100" disabled={loading}>
             {loading ? "Registering..." : "Register"}
           </button>
         </form>
 
-        <div className="text-center">
-          <p>
-            Already have an account? <Link to="/login" className="text-primary fw-bold">Login</Link>
-          </p>
-        </div>
+        <p className="text-center mt-3">
+          Already have an account? <Link to="/login">Login</Link>
+        </p>
+        <ToastContainer />
       </div>
-
-      <ToastContainer />
     </div>
   );
 };

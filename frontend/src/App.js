@@ -1,50 +1,33 @@
-import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import RegisterPage from "./pages/RegisterPage.js";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useState } from "react";
+import Navbar from "./components/Navbar.js";  
 import LoginPage from "./pages/LoginPage.js";
-import Dashboard from "./pages/DashboardPage.js"; // Import the dynamic dashboard
+import RegisterPage from "./pages/RegisterPage.js";
 import HomePage from "./pages/HomePage.js";
+import DashboardPage from "./pages/DashboardPage.js";
+import TeamsPage from "./pages/TeamsPage.js";  
+import TeamDetailsPage from "./pages/TeamDetailsPage.js"; // ✅ Import Team Details Page
 
-const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userRole, setUserRole] = useState(null);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const role = localStorage.getItem("role");
-
-    if (token) {
-      setIsAuthenticated(true);
-      setUserRole(role);
-    }
-  }, []);
-
-  const ProtectedRoute = ({ children }) => {
-    if (!isAuthenticated) {
-      return <Navigate to="/login" />;
-    }
-    return children;
-  };
+function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    !!localStorage.getItem("token") // ✅ Auto-detect if user is logged in
+  );
 
   return (
+    <Router>
+      {/* ✅ Navbar persists across all pages */}
+      <Navbar isAuthenticated={isAuthenticated} setIsAuthenticated={setIsAuthenticated} />
+
       <Routes>
-        {/* Public Routes */}
         <Route path="/" element={<HomePage />} />
-        <Route path="/register" element={<RegisterPage setIsRegistered={setIsAuthenticated} />} />
-        <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />} />
-
-        {/* Dynamic Dashboard Route */}
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Redirect to home if route not found */}
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="/login" element={<LoginPage setIsAuthenticated={setIsAuthenticated} />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/teams" element={<TeamsPage />} />  {/* ✅ Teams Page Route */}
+        <Route path="/teams/:teamId" element={<TeamDetailsPage />} />  {/* ✅ Team Details Page */}
       </Routes>
-  
+    </Router>
   );
-};
+}
 
 export default App;

@@ -1,22 +1,17 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
-import Cookies from "js-cookie"; // ✅ Import js-cookie for handling cookies
+import Cookies from "js-cookie";
 import "react-toastify/dist/ReactToastify.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const LoginPage = ({ setIsAuthenticated }) => {
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
-
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
+  const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,58 +20,40 @@ const LoginPage = ({ setIsAuthenticated }) => {
     try {
       const response = await fetch("http://localhost:5000/api/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
-        credentials: "include", // ✅ Ensures cookies are included
+        credentials: "include", // Ensure cookies are included
       });
 
       const data = await response.json();
       setLoading(false);
 
       if (response.ok) {
+        // Store token and user data
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("role", data.role);
+        localStorage.setItem("user", JSON.stringify(data));
+        Cookies.set("jwt", data.token, { expires: 30 });
+
+        setIsAuthenticated(true); // ✅ Now it will work correctly
         toast.success("Login successful!");
 
-        // ✅ Store token & role in cookies (expires in 30 days)
-        Cookies.set("token", data.token, { expires: 30 });
-        Cookies.set("role", data.role, { expires: 30 });
-
-        // ✅ Store user data in localStorage
-        localStorage.setItem("user", JSON.stringify(data));
-        localStorage.setItem("profilePic", data.profilePic || "");
-
-        // ✅ Update authentication state
-        setIsAuthenticated(true);
-
-        // ✅ Redirect based on role
-        setTimeout(() => {
-          if (data.role === "Admin") {
-            navigate("/admin-dashboard");
-          } else if (data.role === "Player") {
-            navigate("/player-dashboard");
-          } else if (data.role === "Organizer") {
-            navigate("/organizer-dashboard");
-          } else {
-            navigate("/");
-          }
-        }, 1000);
+        navigate("/");
       } else {
-        toast.error(data.message || "Invalid email or password");
+        toast.error(data.message || "Login failed");
       }
     } catch (error) {
       setLoading(false);
-      toast.error("Error connecting to server");
+      toast.error("Server error");
       console.error("Login Error:", error);
     }
   };
 
   return (
     <div className="container d-flex justify-content-center align-items-center min-vh-100">
-      <div className="bg-white p-5 rounded-lg shadow-lg w-50">
-        <h2 className="text-center fw-bold mb-4">Login</h2>
-
-        <form onSubmit={handleSubmit} className="w-100">
+      <div className="bg-white p-5 rounded shadow w-50">
+        <h2 className="text-center mb-4">Login</h2>
+        <form onSubmit={handleSubmit}>
           <div className="mb-3">
             <input
               type="email"
@@ -88,7 +65,6 @@ const LoginPage = ({ setIsAuthenticated }) => {
               required
             />
           </div>
-
           <div className="mb-3">
             <input
               type="password"
@@ -100,25 +76,15 @@ const LoginPage = ({ setIsAuthenticated }) => {
               required
             />
           </div>
-
-          <button type="submit" className="btn btn-primary w-100 mb-3" disabled={loading}>
+          <button type="submit" className="btn btn-primary w-100" disabled={loading}>
             {loading ? "Logging in..." : "Login"}
           </button>
         </form>
-
-        {/* Forgot Password & Register Link */}
-        <div className="text-center">
-          <p>
-            <Link to="/forgot-password" className="text-danger">Forgot Password?</Link>
-          </p>
-          <p>
-            Don't have an account? <Link to="/register" className="text-primary fw-bold">Register</Link>
-          </p>
-        </div>
+        <p className="text-center mt-3">
+          Don't have an account? <Link to="/register">Register</Link>
+        </p>
+        <ToastContainer />
       </div>
-
-      {/* Toast Notification Container */}
-      <ToastContainer />
     </div>
   );
 };

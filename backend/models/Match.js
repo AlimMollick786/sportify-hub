@@ -1,11 +1,15 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const matchSchema = new mongoose.Schema({
-  teamA: { type: String, required: true },
-  teamB: { type: String, required: true },
-  scoreA: { type: Number, default: 0 },
-  scoreB: { type: Number, default: 0 },
-  date: { type: Date, default: Date.now },
-});
+const matchSchema = new mongoose.Schema(
+  {
+    teams: [{ type: mongoose.Schema.Types.ObjectId, ref: "Team" }],
+    date: { type: Date, required: true },
+    location: { type: String, required: true },
+    status: { type: String, enum: ["Scheduled", "Ongoing", "Completed"], default: "Scheduled" },
+    score: { type: String },
+  },
+  { timestamps: true }
+);
 
-module.exports = mongoose.model("Match", matchSchema);
+const Match = mongoose.model("Match", matchSchema);
+export default Match;
