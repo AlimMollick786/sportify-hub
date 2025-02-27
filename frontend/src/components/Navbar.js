@@ -6,9 +6,7 @@ const Navbar = () => {
   const user = JSON.parse(localStorage.getItem("user"));
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("user");
+    localStorage.clear(); // ✅ Clear all user-related data
     navigate("/login");
   };
 
@@ -17,7 +15,7 @@ const Navbar = () => {
       <div className="container">
         <Link className="navbar-brand" to="/">Sportify Hub</Link>
 
-        {/* Show role if logged in */}
+        {/* ✅ Show user role if logged in */}
         {user && (
           <span className="navbar-text text-light me-3">
             Role: <strong>{user.role}</strong>
@@ -29,6 +27,7 @@ const Navbar = () => {
             <>
               <Link className="btn btn-primary me-2" to="/dashboard">Dashboard</Link>
               <Link className="btn btn-warning me-2" to="/teams">Teams</Link>
+              <Link className="btn btn-info me-2" to="/matches">Matches</Link> {/* ✅ Added Matches Page */}
               <button className="btn btn-danger" onClick={handleLogout}>Logout</button>
             </>
           ) : (

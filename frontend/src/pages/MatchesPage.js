@@ -1,117 +1,190 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Cookies from "js-cookie";
+import { useState, useEffect } from "react";
+import { fetchMatches, createMatch, deleteMatch, fetchTeams } from "../api/matches.js";
+import { toast, ToastContainer } from "react-toastify";
 
 const MatchesPage = () => {
-  const navigate = useNavigate();
+  const [teams, setTeams] = useState([]);
   const [matches, setMatches] = useState([]);
-  const [role, setRole] = useState("");
-  const [sport, setSport] = useState(""); // User's selected sport
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [matchDetails, setMatchDetails] = useState({
+    teamA: "",  // Changed from team1 to teamA
+    teamB: "",  // Changed from team2 to teamB
+    date: "",
+    location: "", // Added location field to matchDetails state
+  });
+  const token = localStorage.getItem("token"); // Token is retrieved here directly
 
   useEffect(() => {
-    const token = Cookies.get("token");
-    if (!token) {
-      navigate("/login");
+    loadTeams();
+    loadMatches();
+  }, []);
+
+  const loadTeams = async () => {
+    try {
+      const response = await fetchTeams();
+      if (Array.isArray(response)) {
+        setTeams(response);
+      } else {
+        setTeams([]);
+      }
+    } catch (error) {
+      toast.error("Failed to load teams!");
+      setTeams([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadMatches = async () => {
+    try {
+      const response = await fetchMatches();
+      console.log(response); // Add this to inspect the full match object
+      setMatches(response);
+    } catch (error) {
+      toast.error("Failed to load matches!");
+    }
+  };
+
+  const handleCreateMatch = async (e) => {
+    e.preventDefault();
+
+    // Validate that all fields are filled before submitting
+    if (!matchDetails.teamA || !matchDetails.teamB || !matchDetails.date || !matchDetails.location) {
+      toast.error("Please fill all fields.");
       return;
     }
 
-    const fetchUserAndMatches = async () => {
-      try {
-        // Fetch user info
-        const userRes = await fetch("http://localhost:5000/api/users/profile", {
-          method: "GET",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        });
-
-        if (!userRes.ok) throw new Error("Failed to fetch user data");
-        const userData = await userRes.json();
-
-        setRole(userData.role);
-        setSport(userData.sport);
-
-        // Fetch matches
-        const matchesRes = await fetch("http://localhost:5000/api/matches", {
-          method: "GET",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        });
-
-        if (!matchesRes.ok) throw new Error("Failed to fetch matches");
-        const matchesData = await matchesRes.json();
-        
-        // Filter matches for Players based on their registered sport
-        if (userData.role === "Player") {
-          setMatches(matchesData.matches.filter((match) => match.sport === userData.sport));
-        } else {
-          setMatches(matchesData.matches);
-        }
-      } catch (error) {
-        setError("Failed to load matches. Please try again.");
-      } finally {
-        setLoading(false);
+    try {
+      const response = await createMatch(matchDetails, token); // Pass token here
+      if (response.success) {
+        toast.success("Match created successfully!");
+        loadMatches();
+        setMatchDetails({ teamA: "", teamB: "", date: "", location: "" });
+      } else {
+        toast.error(response.message || "Error creating match");
       }
-    };
+    } catch (error) {
+      toast.error("Failed to create match!");
+    }
+  };
 
-    fetchUserAndMatches();
-  }, [navigate]);
-
-  if (loading) return <div className="text-center mt-5">Loading matches...</div>;
-  if (error) return <div className="alert alert-danger text-center">{error}</div>;
+  const handleDeleteMatch = async (matchId) => {
+    try {
+      const response = await deleteMatch(matchId, token); // Pass token here
+      if (response.success) {
+        toast.success("Match deleted successfully!");
+        loadMatches();
+      } else {
+        toast.error(response.message || "Error deleting match");
+      }
+    } catch (error) {
+      toast.error("Failed to delete match!");
+    }
+  };
 
   return (
     <div className="container mt-5">
-      <h2 className="text-center">Matches</h2>
+      <h2 className="mb-4">Create a Match</h2>
 
-      <div className="row">
-        {matches.length === 0 ? (
-          <div className="alert alert-info text-center">No matches found.</div>
-        ) : (
-          matches.map((match) => (
-            <div key={match._id} className="col-md-4">
-              <div className="card p-3 shadow">
-                <h5>{match.sport} Match</h5>
-                <p>
-                  <strong>{match.teamA}</strong> vs <strong>{match.teamB}</strong>
-                </p>
-                <p>Date: {new Date(match.date).toLocaleDateString()}</p>
-                <p>Status: {match.status}</p>
+      {loading ? (
+        <p>Loading teams...</p>
+      ) : (
+        <form onSubmit={handleCreateMatch}>
+          <div className="form-group">
+            <select
+              value={matchDetails.teamA}  // Updated from team1 to teamA
+              onChange={(e) => setMatchDetails({ ...matchDetails, teamA: e.target.value })}
+              required
+              className="form-control"
+            >
+              <option value="">Select Team 1</option>
+              {teams.map((team) => (
+                <option key={team._id} value={team._id}>
+                  {team.name} ({team.sport})
+                </option>
+              ))}
+            </select>
+          </div>
 
-                {/* Admin & Organizer Controls */}
-                {(role === "Admin" || role === "Organizer") && match.status !== "Completed" && (
-                  <button className="btn btn-success" onClick={() => updateMatchStatus(match._id)}>
-                    Mark as Completed
+          <div className="form-group">
+            <select
+              value={matchDetails.teamB}  // Updated from team2 to teamB
+              onChange={(e) => setMatchDetails({ ...matchDetails, teamB: e.target.value })}
+              required
+              className="form-control"
+            >
+              <option value="">Select Team 2</option>
+              {teams.map((team) => (
+                <option key={team._id} value={team._id}>
+                  {team.name} ({team.sport})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <input
+              type="datetime-local"
+              value={matchDetails.date}
+              onChange={(e) => setMatchDetails({ ...matchDetails, date: e.target.value })}
+              required
+              className="form-control"
+            />
+          </div>
+
+          <div className="form-group">
+            <input
+              type="text"
+              value={matchDetails.location}
+              onChange={(e) => setMatchDetails({ ...matchDetails, location: e.target.value })}
+              required
+              className="form-control"
+              placeholder="Location"
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary">Create Match</button>
+        </form>
+      )}
+
+      <h2 className="mt-5">Upcoming Matches</h2>
+      {matches.length === 0 ? (
+        <p>No upcoming matches</p>
+      ) : (
+        <table className="table mt-3">
+          <thead>
+            <tr>
+              <th>Team 1</th>
+              <th>Team 2</th>
+              <th>Date</th>
+              <th>Location</th> {/* Add column for location */}
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {matches.map((match) => (
+              <tr key={match._id}>
+                <td>{match.teamA?.name || "Unknown Team"}</td>
+                <td>{match.teamB?.name || "Unknown Team"}</td>
+                <td>{new Date(match.date).toLocaleString()}</td>
+                <td>{match.location || "Unknown Location"}</td> {/* Display location */}
+                <td>
+                  <button
+                    className="btn btn-danger"
+                    onClick={() => handleDeleteMatch(match._id)}
+                  >
+                    Delete
                   </button>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <ToastContainer />
     </div>
   );
-};
-
-// 🔥 Update Match Status (For Admin/Organizer)
-const updateMatchStatus = async (matchId) => {
-  try {
-    const response = await fetch(`http://localhost:5000/api/matches/${matchId}/status`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${Cookies.get("token")}`,
-      },
-      body: JSON.stringify({ status: "Completed" }),
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to update match status");
-    }
-
-    window.location.reload(); // Refresh the page to show the updated status
-  } catch (error) {
-    console.error("Error updating match status:", error);
-  }
 };
 
 export default MatchesPage;

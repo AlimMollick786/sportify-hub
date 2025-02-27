@@ -162,6 +162,7 @@ export const deleteTeam = async (req, res) => {
   }
 };
 
+
 export default {
   createTeam,
   getTeams,

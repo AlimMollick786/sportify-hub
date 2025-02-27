@@ -50,3 +50,4 @@ export const updateTeam = (teamId, teamData) => fetchRequest(`/${teamId}`, "PUT"
 
 // ✅ Delete a team
 export const deleteTeam = (teamId) => fetchRequest(`/${teamId}`, "DELETE");
+

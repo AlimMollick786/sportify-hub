@@ -88,4 +88,5 @@ router.delete("/:teamId", protect, authorizeRoles("Organizer"), async (req, res,
     return deleteTeam(req, res, next);
 });
 
+
 export default router;

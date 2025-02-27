@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js"
 import teamRoutes from "./routes/teamRoutes.js"; // ✅ Ensure this is correct
+import matchRoutes from "./routes/matchRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -19,6 +20,7 @@ app.use(cors({ credentials: true, origin: "http://localhost:3000" }));
 // ✅ Ensure this is included and correctly defined
 app.use("/api/auth", authRoutes);
 app.use("/api/teams", teamRoutes);
+app.use("/api/matches", matchRoutes);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

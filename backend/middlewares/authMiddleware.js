@@ -11,12 +11,12 @@ export const protect = asyncHandler(async (req, res, next) => {
   // 1️⃣ Check if token is in Authorization header
   if (req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
     token = req.headers.authorization.split(" ")[1];
-    console.log("🛡️ Token from Authorization header:", token);
+    console.log("🛡️ Token found in Authorization header:", token);
   }
   // 2️⃣ Check if token is in cookies (if using httpOnly cookies)
   else if (req.cookies && req.cookies.token) {
     token = req.cookies.token;
-    console.log("🍪 Token from cookies:", token);
+    console.log("🍪 Token found in cookies:", token);
   }
 
   // 3️⃣ If no token, return error
@@ -38,6 +38,7 @@ export const protect = asyncHandler(async (req, res, next) => {
       return res.status(401).json({ message: "Not authorized, user not found" });
     }
 
+    console.log("✅ User authenticated:", req.user.email); // Log user info (email here, but you can log other details)
     next(); // Move to next middleware/controller
   } catch (error) {
     console.error("⛔ Token verification failed:", error.message);
@@ -45,16 +46,48 @@ export const protect = asyncHandler(async (req, res, next) => {
   }
 });
 
-// ✅ Middleware to check if the user has the required role
+// ✅ Middleware to check if the user has the required role(s)
 export const authorizeRoles = (...roles) => {
   return (req, res, next) => {
     console.log(`🔍 Checking role for user: ${req.user?.role}`);
 
-    if (!req.user || !roles.includes(req.user.role)) {
-      console.error(`⛔ Access denied! User role '${req.user?.role}' is not authorized.`);
-      return res.status(403).json({ message: "Forbidden: Access denied" });
+    if (!req.user) {
+      console.error("⛔ No user found in the request.");
+      return res.status(403).json({ message: "Forbidden: User not found in request" });
     }
 
-    next();
+    if (!roles.includes(req.user.role)) {
+      console.error(`⛔ Access denied! User role '${req.user?.role}' is not authorized.`);
+      return res.status(403).json({ message: `Forbidden: Access denied. Required role(s): ${roles.join(', ')}` });
+    }
+
+    console.log(`✅ User role '${req.user.role}' is authorized.`);
+    next(); // Proceed to the next middleware or route
   };
+};
+
+// ✅ Admin-Only Middleware
+export const adminOnly = (req, res, next) => {
+  console.log("🔍 Checking if user is Admin...");
+
+  if (!req.user || req.user.role !== "Admin") {
+    console.error("⛔ Access denied! Admins only.");
+    return res.status(403).json({ message: "Forbidden: Admins only" });
+  }
+
+  console.log("✅ User is an Admin, access granted.");
+  next(); // Proceed to the next middleware or route
+};
+
+// ✅ Organizer-Only Middleware
+export const organizerOnly = (req, res, next) => {
+  console.log("🔍 Checking if user is Organizer...");
+
+  if (!req.user || req.user.role !== "Organizer") {
+    console.error("⛔ Access denied! Organizers only.");
+    return res.status(403).json({ message: "Forbidden: Organizers only" });
+  }
+
+  console.log("✅ User is an Organizer, access granted.");
+  next(); // Proceed to the next middleware or route
 };
