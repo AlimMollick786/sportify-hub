@@ -1,17 +1,23 @@
 import React from "react";
+import { Card, Button } from "react-bootstrap";
+import { Link } from "react-router-dom";
 
 const EventCard = ({ event }) => {
   return (
-    <div className="card mb-3">
-      <div className="card-body">
-        <h5 className="card-title">{event.title}</h5>
-        <h6 className="card-subtitle text-muted">{event.date}</h6>
-        <p className="card-text">{event.description}</p>
-        <p className="text-muted">{event.location}</p>
-      </div>
-    </div>
+    <Card className="shadow-sm rounded border-0 overflow-hidden">
+      <Card.Img variant="top" src={event.image || "/default-event.jpg"} />
+      <Card.Body>
+        <Card.Title>{event.title}</Card.Title>
+        <Card.Text>
+          📅 {event.date} <br />
+          📍 {event.location}
+        </Card.Text>
+        <Button as={Link} to={`/events/${event._id}`} variant="primary">
+          View Details
+        </Button>
+      </Card.Body>
+    </Card>
   );
 };
 
 export default EventCard;
- 

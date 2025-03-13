@@ -8,11 +8,14 @@ const populateTeam = async (teamId) => {
   return await Team.findById(teamId)
     .populate({ path: "players", select: "name email", model: User })
     .populate("organizer", "name email")
+    .populate({ path: "captain", select: "name email", model: User })
+    .populate({ path: "viceCaptain", select: "name email", model: User })
     .lean();
 };
 
 /** 
  * 🏆 Create a New Team (Only for Organizers) 
+ * NOTE: The organizer is no longer added as a player.
  */
 export const createTeam = async (req, res) => {
   try {
@@ -29,8 +32,8 @@ export const createTeam = async (req, res) => {
     const newTeam = new Team({
       name,
       sport,
-      players: [req.user.id],
-      organizer: req.user.id,
+      organizer: req.user.id, // Organizer saved here; not added to players.
+      players: [],          // Start with an empty players array.
     });
 
     await newTeam.save();
@@ -52,6 +55,8 @@ export const getTeams = async (req, res) => {
     const teams = await Team.find()
       .populate({ path: "players", select: "name email", model: User })
       .populate("organizer", "name email")
+      .populate({ path: "captain", select: "name email", model: User })
+      .populate({ path: "viceCaptain", select: "name email", model: User })
       .lean();
 
     console.log("📌 Fetched Teams:", JSON.stringify(teams, null, 2));
@@ -162,6 +167,38 @@ export const deleteTeam = async (req, res) => {
   }
 };
 
+/** 
+ * ⭐ Assign Captain and Vice-Captain (Only Organizer Can Assign) 
+ */
+export const assignCaptainAndViceCaptain = async (req, res) => {
+  try {
+    const { teamId, captainId, viceCaptainId } = req.body;
+    const userId = req.user.id;
+
+    // Only the organizer is allowed to assign roles.
+    const team = await Team.findById(teamId);
+    if (!team) return res.status(404).json({ message: "Team not found" });
+    if (team.organizer.toString() !== userId) {
+      return res.status(403).json({ message: "You are not authorized to assign roles for this team." });
+    }
+
+    // Ensure both captain and vice-captain are members of the team.
+    if (!team.players.includes(captainId) || !team.players.includes(viceCaptainId)) {
+      return res.status(400).json({ message: "Captain and Vice-Captain must be team members." });
+    }
+
+    team.captain = captainId;
+    team.viceCaptain = viceCaptainId;
+    await team.save();
+
+    const updatedTeam = await populateTeam(teamId);
+    console.log("✅ Assigned Captain & Vice-Captain:", JSON.stringify(updatedTeam, null, 2));
+    res.json({ message: "Roles assigned successfully", team: updatedTeam });
+  } catch (error) {
+    console.error("🚨 Error assigning roles:", error);
+    res.status(500).json({ message: "Error assigning roles", error: error.message });
+  }
+};
 
 export default {
   createTeam,
@@ -169,5 +206,6 @@ export default {
   getTeamById,
   joinTeam,
   leaveTeam,
-  deleteTeam, // ✅ Added delete function
+  deleteTeam,
+  assignCaptainAndViceCaptain,
 };

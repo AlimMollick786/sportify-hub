@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { getTeamById } from "../api.js";
+import { getTeamById } from "../api/api.js";
 
 const TeamDetailsPage = () => {
   const { teamId } = useParams();

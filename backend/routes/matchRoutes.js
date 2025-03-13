@@ -1,68 +1,54 @@
 import express from "express";
-import { protect, adminOnly, authorizeRoles } from "../middleware/authMiddleware.js"; // Added authorizeRoles for flexibility
+import { protect, adminOnly, authorizeRoles } from "../middleware/authMiddleware.js";
 import {
   getAllMatches,
   getMatchById,
   createMatch,
   updateMatch,
   deleteMatch,
+  joinMatch,
 } from "../controllers/matchController.js";
+import Match from "../models/Match.js"; 
 
 const router = express.Router();
 
-// Route to get all matches - Everyone can view
-router.get("/", async (req, res, next) => {
-  console.log("Received request to fetch all matches...");
+/** 🔒 Middleware: Only Admin or Match Creator can modify a match */
+const matchOwnerOrAdmin = async (req, res, next) => {
   try {
-    await getAllMatches(req, res);
-  } catch (error) {
-    console.error("Error in GET /matches route:", error);
-    next(error); // Pass error to the error handler
-  }
-});
+    const match = await Match.findById(req.params.id);
+    if (!match) {
+      return res.status(404).json({ success: false, message: "Match not found" });
+    }
+    const isAdmin = req.user.role === "Admin";
+    const isOwner = match.createdBy.equals(req.user._id);
 
-// Route to get a match by ID - Everyone can view
-router.get("/:id", async (req, res, next) => {
-  console.log(`Received request to fetch match by ID: ${req.params.id}...`);
-  try {
-    await getMatchById(req, res);
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ success: false, message: "Not authorized to update this match" });
+    }
+    next();
   } catch (error) {
-    console.error("Error in GET /matches/:id route:", error);
-    next(error); // Pass error to the error handler
+    console.error("🚨 Authorization Error:", error);
+    res.status(500).json({ success: false, message: "Server error", error: error.message });
   }
-});
+};
 
-// Route to create a match - Admins and Organizers can create matches
-router.post("/", protect, authorizeRoles("Admin", "Organizer"), async (req, res, next) => {
-  console.log("Received request to create a match...");
-  try {
-    await createMatch(req, res);
-  } catch (error) {
-    console.error("Error in POST /matches route:", error);
-    next(error); // Pass error to the error handler
-  }
-});
+/** 📋 Get all matches - Public route */
+router.get("/", getAllMatches);
 
-// Route to update a match - Only Organizers of the match or Admins can update
-router.put("/:id", protect, authorizeRoles("Admin", "Organizer"), async (req, res, next) => {
-  console.log(`Received request to update match with ID: ${req.params.id}...`);
-  try {
-    await updateMatch(req, res);
-  } catch (error) {
-    console.error("Error in PUT /matches/:id route:", error);
-    next(error); // Pass error to the error handler
-  }
-});
+/** 🔍 Get a single match by ID - Public route */
+router.get("/:id", getMatchById);
 
-// Route to delete a match - Only Admins can delete
-router.delete("/:id", protect, adminOnly, async (req, res, next) => {
-  console.log(`Received request to delete match with ID: ${req.params.id}...`);
-  try {
-    await deleteMatch(req, res);
-  } catch (error) {
-    console.error("Error in DELETE /matches/:id route:", error);
-    next(error); // Pass error to the error handler
-  }
-});
+/** 🏆 Create a match - Only Admins and Organizers */
+router.post("/", protect, authorizeRoles("Admin", "Organizer"), createMatch);
+
+/** 🔄 Update a match - Only Admin or match creator can update */
+router.put("/:id", protect, matchOwnerOrAdmin, updateMatch);
+
+/** ❌ Delete a match - Only Admins */
+router.delete("/:id", protect, adminOnly, deleteMatch);
+
+/** ➕ Player joins a match - Protected route */
+// Use :matchId so that the joinMatch controller can extract req.params.matchId
+router.post("/:matchId/join", protect, joinMatch);
 
 export default router;

@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { fetchTeams, createTeam, joinTeam, leaveTeam, deleteTeam } from "../api.js";
+import { fetchTeams, createTeam, joinTeam, leaveTeam, deleteTeam, assignCaptains } from "../api/api.js";
 import { toast, ToastContainer } from "react-toastify";
 
 const MAX_PLAYERS = {
   Cricket: 11,
   Football: 11,
   Badminton: 2,
-  Tennis: 2
+  Tennis: 2,
 };
 
 const TeamsPage = () => {
@@ -15,7 +15,9 @@ const TeamsPage = () => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedTeam, setSelectedTeam] = useState(null); // Selected team for details
+  const [selectedTeam, setSelectedTeam] = useState(null);
+  const [assignCaptain, setAssignCaptain] = useState("");
+  const [assignViceCaptain, setAssignViceCaptain] = useState("");
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -27,14 +29,19 @@ const TeamsPage = () => {
     loadTeams();
   }, []);
 
+  // When selectedTeam changes and if the organizer already set roles,
+  // pre-fill the role dropdowns.
+  useEffect(() => {
+    if (selectedTeam && user?.role === "Organizer") {
+      setAssignCaptain(selectedTeam.captain ? selectedTeam.captain._id : "");
+      setAssignViceCaptain(selectedTeam.viceCaptain ? selectedTeam.viceCaptain._id : "");
+    }
+  }, [selectedTeam, user]);
+
   const loadTeams = async () => {
     try {
       const response = await fetchTeams();
-      if (Array.isArray(response)) {
-        setTeams(response);
-      } else {
-        setTeams([]);
-      }
+      setTeams(Array.isArray(response) ? response : []);
     } catch (error) {
       toast.error("Failed to load teams!");
       setTeams([]);
@@ -45,13 +52,20 @@ const TeamsPage = () => {
 
   const handleCreateTeam = async (e) => {
     e.preventDefault();
-    if (!newTeam.name || !newTeam.sport) return toast.error("Fill all fields");
-
+    if (!newTeam.name || !newTeam.sport) {
+      toast.error("Fill all fields");
+      return;
+    }
     try {
       const response = await createTeam(newTeam, token);
-      if (response._id) {
-        setTeams([...teams, { ...response, players: [] }]);
-        toast.success("Team created successfully!");
+      // Check for _id or id in response to determine success
+      if (response._id || response.id) {
+        // Normalize team object to always have _id
+        const team = response._id ? response : { ...response, _id: response.id };
+        // Newly created team starts with an empty players array.
+        setTeams([...teams, { ...team, players: [] }]);
+        // Display success toast with custom icon (green checkmark)
+        toast.success("Team created successfully!", { icon: "✅" });
         setNewTeam({ name: "", sport: "" });
       } else {
         toast.error(response.message || "Error creating team");
@@ -62,14 +76,12 @@ const TeamsPage = () => {
   };
 
   const handleJoinTeam = async (teamId, sport, playersCount) => {
-    // Check if the team has reached the max player limit
     if (playersCount >= MAX_PLAYERS[sport]) {
       return toast.error(`${sport} teams can only have ${MAX_PLAYERS[sport]} players!`);
     }
 
-    // Check if user is already in a team for this sport
-    const isAlreadyInSport = teams.some((team) =>
-      team.sport === sport && team.players.some((player) => player._id === user._id)
+    const isAlreadyInSport = teams.some(
+      (team) => team.sport === sport && team.players.some((player) => player._id === user._id)
     );
 
     if (isAlreadyInSport) {
@@ -116,7 +128,6 @@ const TeamsPage = () => {
 
     try {
       const response = await deleteTeam(teamId, token);
-
       if (response.success) {
         setTeams((prevTeams) => prevTeams.filter((team) => team._id !== teamId));
         toast.success("Team deleted successfully!");
@@ -125,6 +136,30 @@ const TeamsPage = () => {
       }
     } catch (error) {
       toast.error("Failed to delete team!");
+    }
+  };
+
+  // Handle assigning captain and vice-captain for a team.
+  const handleAssignRoles = async (teamId) => {
+    if (!assignCaptain || !assignViceCaptain) {
+      return toast.error("Please select both a captain and a vice-captain");
+    }
+    try {
+      const payload = { teamId, captainId: assignCaptain, viceCaptainId: assignViceCaptain };
+      const response = await assignCaptains(payload, token);
+      if (response.team) {
+        setTeams((prevTeams) =>
+          prevTeams.map((team) =>
+            team._id === teamId ? { ...response.team, players: response.team.players || [] } : team
+          )
+        );
+        setSelectedTeam(response.team);
+        toast.success(response.message || "Roles assigned successfully");
+      } else {
+        toast.error(response.message || "Error assigning roles");
+      }
+    } catch (error) {
+      toast.error("Failed to assign roles!");
     }
   };
 
@@ -170,15 +205,36 @@ const TeamsPage = () => {
           teams.map((team) => (
             <div key={team._id} className="col-md-4 mb-3">
               <div className="card p-3 shadow-sm">
-                <h3 onClick={() => handleTeamClick(team)} style={{ cursor: "pointer" }}>
-                  {team.name} {selectedTeam?._id === team._id ? "▲" : "▼"}
-                </h3>
-                <p>Sport: {team.sport}</p>
-                <p>Players: {team.players.length} / {MAX_PLAYERS[team.sport]}</p>
+                <div className="d-flex justify-content-between align-items-center">
+                  <h4 onClick={() => handleTeamClick(team)} style={{ cursor: "pointer" }}>
+                    {team.name} {selectedTeam?._id === team._id ? "▲" : "▼"}
+                  </h4>
+                  <span className="badge bg-success">{team.sport}</span>
+                </div>
+
+                <p>
+                  👥 Players: {team.players.length} / {MAX_PLAYERS[team.sport]}
+                </p>
 
                 {selectedTeam?._id === team._id && (
-                  <div className="border p-2 rounded bg-light">
-                    <h5>Team Members:</h5>
+                  <div className="border p-3 rounded bg-light">
+                    <h5>
+                      {team.name} - {team.sport}
+                    </h5>
+                    <p>
+                      <strong>Sport:</strong> {team.sport}
+                    </p>
+                    {team.captain && (
+                      <p>
+                        <strong>Captain:</strong> {team.captain.name}
+                      </p>
+                    )}
+                    {team.viceCaptain && (
+                      <p>
+                        <strong>Vice-Captain:</strong> {team.viceCaptain.name}
+                      </p>
+                    )}
+                    <h6>Team Members:</h6>
                     {team.players.length > 0 ? (
                       <ul>
                         {team.players.map((player) => (
@@ -188,18 +244,60 @@ const TeamsPage = () => {
                     ) : (
                       <p>No members yet.</p>
                     )}
+
+                    {/* Organizer Role Assignment UI */}
+                    {user?.role === "Organizer" && team.organizer?._id === user._id && (
+                      <div className="mt-3">
+                        <h6>Assign Roles</h6>
+                        <div className="mb-2">
+                          <label className="form-label">Captain:</label>
+                          <select
+                            className="form-control"
+                            value={assignCaptain}
+                            onChange={(e) => setAssignCaptain(e.target.value)}
+                          >
+                            <option value="">Select Captain</option>
+                            {team.players.map((player) => (
+                              <option key={player._id} value={player._id}>
+                                {player.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="mb-2">
+                          <label className="form-label">Vice-Captain:</label>
+                          <select
+                            className="form-control"
+                            value={assignViceCaptain}
+                            onChange={(e) => setAssignViceCaptain(e.target.value)}
+                          >
+                            <option value="">Select Vice-Captain</option>
+                            {team.players.map((player) => (
+                              <option key={player._id} value={player._id}>
+                                {player.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button
+                          className="btn btn-info w-100"
+                          onClick={() => handleAssignRoles(team._id)}
+                        >
+                          Assign Roles
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Player actions: Join or Leave */}
                 {user?.role === "Player" ? (
                   team.players.some((player) => player._id === user._id) ? (
-                    <button className="btn btn-danger" onClick={() => handleLeaveTeam(team._id)}>
+                    <button className="btn btn-danger w-100" onClick={() => handleLeaveTeam(team._id)}>
                       Leave Team
                     </button>
                   ) : (
                     <button
-                      className="btn btn-success"
+                      className="btn btn-success w-100"
                       onClick={() => handleJoinTeam(team._id, team.sport, team.players.length)}
                       disabled={team.players.length >= MAX_PLAYERS[team.sport]}
                     >
@@ -207,7 +305,7 @@ const TeamsPage = () => {
                     </button>
                   )
                 ) : user?.role === "Organizer" ? (
-                  <button className="btn btn-danger" onClick={() => handleDeleteTeam(team._id)}>
+                  <button className="btn btn-danger w-100" onClick={() => handleDeleteTeam(team._id)}>
                     Delete Team
                   </button>
                 ) : null}

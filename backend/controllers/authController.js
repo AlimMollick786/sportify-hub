@@ -5,7 +5,7 @@ import cloudinary from "../config/cloudinary.js";
 // Register User
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role, sport, profilePic } = req.body;
+    const { name, email, password, role, sports, profilePic } = req.body;
     let profilePicUrl = profilePic;
 
     if (!name || !email || !password || !role) {
@@ -26,7 +26,7 @@ export const registerUser = async (req, res) => {
       email,
       password,
       role,
-      sport: role === "Player" ? sport : "", // Only players have a sport
+      sports: role === "Player" ? sports : [sports], // Ensure Organizer has only one sport
       profilePic: profilePicUrl,
     });
 
@@ -37,7 +37,7 @@ export const registerUser = async (req, res) => {
       name: user.name, 
       email: user.email, 
       role: user.role, 
-      sport: user.sport, 
+      sports: user.sports, 
       profilePic: user.profilePic 
     });
   } catch (error) {
@@ -62,9 +62,8 @@ export const loginUser = async (req, res) => {
       name: user.name, 
       email: user.email, 
       role: user.role, 
-      sport: user.sport, 
-      profilePic: user.profilePic,
-      token: res.getHeader("Set-Cookie") ? "Token set in cookie" : "No token in cookie" // Debug info
+      sports: user.sports, 
+      profilePic: user.profilePic
     });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });

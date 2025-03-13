@@ -13,18 +13,28 @@ const userSchema = mongoose.Schema(
   { timestamps: true }
 );
 
-// Hash password before saving
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
+// 🔹 Ensure sport is only for Players
+userSchema.pre("save", function (next) {
+  if (this.role !== "Player") {
+    this.sport = ""; // Reset sport field for non-players
+  }
   next();
 });
 
-// Compare passwords for login
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+// 🔹 Hash password before saving
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  this.password = await bcrypt.hash(this.password, await bcrypt.genSalt(12)); // More secure hashing
+  next();
+});
+
+// 🔹 Compare passwords for login
+userSchema.methods.matchPassword = function (enteredPassword) {
+  return bcrypt.compare(enteredPassword, this.password);
 };
+
+// 🔹 Unique index for emails
+userSchema.index({ email: 1 }, { unique: true });
 
 const User = mongoose.model("User", userSchema);
 export default User;

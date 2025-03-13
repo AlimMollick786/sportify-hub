@@ -1,55 +1,73 @@
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "http://localhost:5000/api";
 
-// Helper function to handle response
+// Helper function to handle API responses
 const handleResponse = async (res) => {
   try {
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || `HTTP Error: ${res.status}`);
+    // Read response as text first
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : {};
+    if (!res.ok) {
+      throw new Error(data.message || `HTTP Error: ${res.status}`);
+    }
     return data;
   } catch (error) {
-    console.error("Error parsing JSON or bad response:", error);
-    throw error;
+    console.error("❌ Error parsing JSON or bad response:", error);
+    throw new Error("Invalid API response. Check server logs.");
   }
 };
 
-// General fetch function to handle requests
+// Since the token is stored in an HTTP‑only cookie, we don't need to add it manually.
+// The cookie will be sent automatically with credentials: "include".
+
+// General fetch function for API requests
 const fetchRequest = async (endpoint, method = "GET", body = null, customHeaders = {}) => {
+  const isFormData = body instanceof FormData;
+  const headers = isFormData
+    ? { ...customHeaders } // Do not set Content-Type for FormData
+    : { "Content-Type": "application/json", ...customHeaders };
+
   const options = {
     method,
-    credentials: "include",  // Send cookies with the request
-    headers: {
-      "Content-Type": "application/json",
-      ...customHeaders,  // Allow custom headers to be added if needed
-    },
+    credentials: "include", // Ensure cookies are sent
+    headers,
+    ...(body && { body: isFormData ? body : JSON.stringify(body) }),
   };
-
-  // Add body to request if provided
-  if (body) options.body = JSON.stringify(body);
 
   try {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, options);
     return await handleResponse(res);
   } catch (error) {
-    console.error("Request failed:", error);
-    throw error; // Re-throw error after logging it for debugging purposes
+    console.error(`❌ API Request Failed [${method} ${endpoint}]:`, error.message);
+    throw error;
   }
 };
 
-// Matches API
-export const fetchMatches = () => fetchRequest("/matches");  // Fetch all matches
-export const getMatchById = (matchId) => fetchRequest(`/matches/${matchId}`);  // Fetch match by ID
-export const createMatch = (matchData) => fetchRequest("/matches", "POST", matchData);  // Create a new match
-export const updateMatch = (matchId, matchData) => fetchRequest(`/matches/${matchId}`, "PUT", matchData);  // Update an existing match
-export const deleteMatch = (matchId) => fetchRequest(`/matches/${matchId}`, "DELETE");  // Delete match by ID
+/// 🔹 MATCHES API
+export const fetchMatches = async () => {
+  const response = await fetchRequest("/matches");
+  console.log("✅ Matches API Response:", response);
+  return response;
+};
 
-// Teams API
-export const fetchTeams = () => fetchRequest("/teams");  // Fetch all teams
-export const getTeamById = (teamId) => fetchRequest(`/teams/${teamId}`);  // Fetch team by ID
-export const createTeam = (teamData) => fetchRequest("/teams", "POST", teamData);  // Create a new team
-export const updateTeam = (teamId, teamData) => fetchRequest(`/teams/${teamId}`, "PUT", teamData);  // Update an existing team
-export const deleteTeam = (teamId) => fetchRequest(`/teams/${teamId}`, "DELETE");  // Delete team by ID
+export const getMatchById = (matchId) => fetchRequest(`/matches/${matchId}`);
+export const createMatch = (matchData) => fetchRequest("/matches", "POST", matchData);
+export const updateMatch = (matchId, matchData) => fetchRequest(`/matches/${matchId}`, "PUT", matchData);
+export const deleteMatch = (matchId) => fetchRequest(`/matches/${matchId}`, "DELETE");
+export const joinMatch = (matchId) => fetchRequest(`/matches/${matchId}/join`, "POST");
 
-// Utility API for handling login/logout, user profile, etc.
+/// 🔹 TEAMS API
+export const fetchTeams = async () => {
+  const response = await fetchRequest("/teams");
+  console.log("✅ Teams API Response:", response);
+  return response;
+};
+
+export const getTeamById = (teamId) => fetchRequest(`/teams/${teamId}`);
+export const createTeam = (teamData) => fetchRequest("/teams", "POST", teamData);
+export const updateTeam = (teamId, teamData) => fetchRequest(`/teams/${teamId}`, "PUT", teamData);
+export const deleteTeam = (teamId) => fetchRequest(`/teams/${teamId}`, "DELETE");
+
+/// 🔹 AUTH API
 export const loginUser = (loginData) => fetchRequest("/auth/login", "POST", loginData);
 export const logoutUser = () => fetchRequest("/auth/logout", "POST");
 export const getUserProfile = () => fetchRequest("/auth/profile");

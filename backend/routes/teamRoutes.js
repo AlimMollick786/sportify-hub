@@ -7,7 +7,8 @@ import {
     createTeam, 
     joinTeam, 
     leaveTeam, 
-    deleteTeam // ✅ Import delete function
+    deleteTeam,
+    assignCaptainAndViceCaptain // ✅ Import assign captain & vice-captain function
 } from "../controllers/teamController.js";
 
 const router = express.Router();
@@ -88,5 +89,12 @@ router.delete("/:teamId", protect, authorizeRoles("Organizer"), async (req, res,
     return deleteTeam(req, res, next);
 });
 
+/** 
+ * ⭐ Assign Captain and Vice-Captain (Only for Organizers)
+ * URL: POST /api/teams/assign-captains 
+ */
+router.post("/assign-captains", protect, authorizeRoles("Organizer"), async (req, res, next) => {
+    return assignCaptainAndViceCaptain(req, res, next);
+});
 
 export default router;

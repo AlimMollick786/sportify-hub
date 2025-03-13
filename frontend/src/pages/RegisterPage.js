@@ -9,17 +9,19 @@ const RegisterPage = ({ setIsAuthenticated }) => {
     name: "",
     email: "",
     password: "",
-    role: "Player",       // default role
-    sport: "",            // Only used if role is Player or Organizer
-    profilePic: "",       // Base64 image data
+    role: "Player",
+    sports: [], // Multiple sports for Player
+    sport: "", // Single sport for Organizer
+    profilePic: "",
   });
-  const [preview, setPreview] = useState(null); // for image preview
+  const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Handle form field changes
+  // Handle input changes
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // Handle file upload for profile picture
@@ -28,44 +30,90 @@ const RegisterPage = ({ setIsAuthenticated }) => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setPreview(reader.result); // show preview
-        setFormData((prev) => ({ ...prev, profilePic: reader.result })); // store base64
+        setPreview(reader.result); // Show preview
+        setFormData((prev) => ({ ...prev, profilePic: reader.result })); // Store base64
       };
       reader.readAsDataURL(file);
     }
   };
 
-  // Conditionally reset or keep the sport field
+  // Handle role change
   const handleRoleChange = (e) => {
     const selectedRole = e.target.value;
     setFormData((prev) => ({
       ...prev,
       role: selectedRole,
-      // Only keep sport if role is Player or Organizer
-      sport: selectedRole === "Player" || selectedRole === "Organizer" ? prev.sport : "",
+      sports: selectedRole === "Player" ? prev.sports : [],
+      sport: selectedRole === "Organizer" ? prev.sport : "",
     }));
   };
 
+  // Handle sport selection
+  const handleSportChange = (e) => {
+    if (formData.role === "Player") {
+      const selectedOptions = Array.from(e.target.selectedOptions, (option) => option.value);
+      setFormData((prev) => ({ ...prev, sports: selectedOptions }));
+    } else {
+      setFormData((prev) => ({ ...prev, sport: e.target.value }));
+    }
+  };
+
+  // Handle form submission with validation
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-
-    // For example, if the role is Admin, we clear the sport field
-    // but we've already done that in handleRoleChange.
-
+  
+    // Email validation using a basic regex pattern
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      toast.error("Please enter a valid email address.");
+      setLoading(false);
+      return;
+    }
+  
+    // Password validation:
+    // - At least 6 characters
+    // - No spaces allowed
+    // - Must include at least one number
+    const passwordRegex = /^(?=.*\d)(?!.*\s).{6,}$/;
+    if (!passwordRegex.test(formData.password)) {
+      toast.error("Password must be at least 6 characters, contain at least one number, and have no spaces.");
+      setLoading(false);
+      return;
+    }
+  
+    // Build the payload
+    const payload = {
+      name: formData.name,
+      email: formData.email,
+      password: formData.password,
+      role: formData.role,
+      profilePic: formData.profilePic,
+    };
+  
+    if (formData.role === "Player") {
+      payload.sports = formData.sports.length ? formData.sports : ["Cricket"]; // Default sport if none selected
+    } else if (formData.role === "Organizer") {
+      if (!formData.sport) {
+        toast.error("Please select a sport for the Organizer!");
+        setLoading(false);
+        return;
+      }
+      payload.sport = formData.sport;
+    }
+  
     try {
       const response = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData), // includes profilePic as Base64
+        body: JSON.stringify(payload),
       });
-
+  
       const data = await response.json();
       setLoading(false);
-
+  
       if (response.ok) {
         toast.success("Registration successful!");
-        // After successful registration, go to login
         navigate("/login");
       } else {
         toast.error(data.message || "Registration failed");
@@ -76,7 +124,7 @@ const RegisterPage = ({ setIsAuthenticated }) => {
       console.error("Registration Error:", error);
     }
   };
-
+  
   return (
     <div className="container d-flex justify-content-center align-items-center min-vh-100">
       <div className="bg-white p-5 rounded shadow w-50">
@@ -101,6 +149,11 @@ const RegisterPage = ({ setIsAuthenticated }) => {
               }}
             />
           )}
+        </div>
+
+        {/* Image Upload Input */}
+        <div className="mb-3">
+          <input type="file" accept="image/*" className="form-control" onChange={handleUploadPic} />
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -135,7 +188,7 @@ const RegisterPage = ({ setIsAuthenticated }) => {
             <input
               type="password"
               name="password"
-              placeholder="Password"
+              placeholder="Password (min 6 characters, no spaces, include a number)"
               className="form-control"
               value={formData.password}
               onChange={handleChange}
@@ -145,29 +198,29 @@ const RegisterPage = ({ setIsAuthenticated }) => {
 
           {/* Role Selection */}
           <div className="mb-3">
-            <select
-              name="role"
-              className="form-select"
-              value={formData.role}
-              onChange={handleRoleChange}
-              required
-            >
+            <select name="role" className="form-select" value={formData.role} onChange={handleRoleChange} required>
               <option value="Player">Player</option>
               <option value="Organizer">Organizer</option>
               <option value="Admin">Admin</option>
             </select>
           </div>
 
-          {/* Sport Selection (only if Player or Organizer) */}
-          {(formData.role === "Player" || formData.role === "Organizer") && (
+          {/* Sport Selection */}
+          {formData.role === "Player" && (
             <div className="mb-3">
-              <select
-                name="sport"
-                className="form-select"
-                value={formData.sport}
-                onChange={handleChange}
-                required
-              >
+              <select name="sports" className="form-select" multiple value={formData.sports} onChange={handleSportChange} required>
+                <option value="Cricket">Cricket</option>
+                <option value="Football">Football</option>
+                <option value="Badminton">Badminton</option>
+                <option value="Tennis">Tennis</option>
+              </select>
+              <small className="text-muted">Hold Ctrl (Windows) or Cmd (Mac) to select multiple sports.</small>
+            </div>
+          )}
+
+          {formData.role === "Organizer" && (
+            <div className="mb-3">
+              <select name="sport" className="form-select" value={formData.sport} onChange={handleSportChange} required>
                 <option value="">Select Sport</option>
                 <option value="Cricket">Cricket</option>
                 <option value="Football">Football</option>
@@ -177,17 +230,7 @@ const RegisterPage = ({ setIsAuthenticated }) => {
             </div>
           )}
 
-          {/* Profile Picture Upload */}
-          <div className="mb-3">
-            <label className="form-label">Profile Picture (optional)</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="form-control"
-              onChange={handleUploadPic}
-            />
-          </div>
-
+          {/* Submit Button */}
           <button type="submit" className="btn btn-success w-100" disabled={loading}>
             {loading ? "Registering..." : "Register"}
           </button>

@@ -8,6 +8,9 @@ import DashboardPage from "./pages/DashboardPage.js";
 import TeamsPage from "./pages/TeamsPage.js";  
 import TeamDetailsPage from "./pages/TeamDetailsPage.js"; 
 import MatchesPage from "./pages/MatchesPage.js"; // ✅ Import Matches Page
+import EventsPage from "./pages/EventsPage.js";    // ✅ Import Events Page
+import EventDetailPage from "./pages/EventDetailPage.js"; // ✅ Import Event Detail Page
+import "./App.css"; 
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(
@@ -40,6 +43,14 @@ function App() {
         <Route 
           path="/matches" 
           element={isAuthenticated ? <MatchesPage /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/events" 
+          element={isAuthenticated ? <EventsPage /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/events/:id" 
+          element={isAuthenticated ? <EventDetailPage /> : <Navigate to="/login" />} 
         />
       </Routes>
     </Router>
